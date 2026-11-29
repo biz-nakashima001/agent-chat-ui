@@ -30,6 +30,7 @@ interface ChatInputProps {
   handleFileUpload: FileUpload["handleFileUpload"];
   onSubmit: (e: FormEvent) => void;
   onStop: () => void;
+  selectedModel: string;
 }
 
 export function ChatInput({
@@ -46,6 +47,7 @@ export function ChatInput({
   handleFileUpload,
   onSubmit,
   onStop,
+  selectedModel,
 }: ChatInputProps) {
     return (
     <div className="mx-auto mb-4 w-full max-w-3xl px-2">
@@ -133,7 +135,7 @@ export function ChatInput({
             {/* モデル名 */}
             <div className="hidden items-center gap-2 text-xs text-gray-500 sm:flex">
               <Cpu className="size-4" />
-              <span>Qwen3:8b</span>
+              <span>{selectedModel}</span>
             </div>
 
             {/* 送信・停止 */}

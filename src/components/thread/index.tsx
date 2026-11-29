@@ -88,6 +88,8 @@ export function Thread() {
     parseAsBoolean.withDefault(false),
   );
   const [input, setInput] = useState("");
+  const [selectedModel, setSelectedModel] =
+    useState("qwen3:8b");
   const {
     contentBlocks,
     setContentBlocks,
@@ -106,25 +108,25 @@ export function Thread() {
   const isLoading = stream.isLoading;
 
   // 推論パフォーマンス情報の確認（デバッグ用）
-useEffect(() => {
-  if (isLoading) return;
+  useEffect(() => {
+    if (isLoading) return;
 
-  const lastMessage = messages[messages.length - 1];
+    const lastMessage = messages[messages.length - 1];
 
-  if (lastMessage?.type === "ai") {
-    console.log("AI Message:", lastMessage);
+    if (lastMessage?.type === "ai") {
+      console.log("AI Message:", lastMessage);
 
-    console.log(
-      "Response Metadata:",
-      lastMessage.response_metadata,
-    );
+      console.log(
+        "Response Metadata:",
+        lastMessage.response_metadata,
+      );
 
-    console.log(
-      "Usage Metadata:",
-      lastMessage.usage_metadata,
-    );
-  }
-}, [messages, isLoading]);
+      console.log(
+        "Usage Metadata:",
+        lastMessage.usage_metadata,
+      );
+    }
+  }, [messages, isLoading]);
 
   const lastError = useRef<string | undefined>(undefined);
 
@@ -201,6 +203,11 @@ useEffect(() => {
     stream.submit(
       { messages: [...toolMessages, newHumanMessage], context },
       {
+        // 追加：LangGraph Runtime Context
+        context: {
+          model: selectedModel,
+        },
+
         streamMode: ["values"],
         streamSubgraphs: true,
         streamResumable: true,
@@ -226,10 +233,15 @@ useEffect(() => {
   const handleRegenerate = (
     parentCheckpoint: Checkpoint | null | undefined,
   ) => {
-    // Do this so the loading state is correct
     prevMessageLength.current = prevMessageLength.current - 1;
     setFirstTokenReceived(false);
+
     stream.submit(undefined, {
+      // 追加：LangGraph Runtime Context
+      context: {
+        model: selectedModel,
+      },
+
       checkpoint: parentCheckpoint,
       streamMode: ["values"],
       streamSubgraphs: true,
@@ -301,6 +313,9 @@ useEffect(() => {
             apiUrl={stream.apiUrl}
             onToggleHistory={() => setChatHistoryOpen((p) => !p)}
             onNewChat={() => setThreadId(null)}
+            selectedModel={selectedModel}
+            onModelChange={setSelectedModel}
+            isLoading={isLoading}
           />
 
           <StickToBottom className="relative flex-1 overflow-hidden">
@@ -373,6 +388,7 @@ useEffect(() => {
                     handleFileUpload={handleFileUpload}
                     onSubmit={handleSubmit}
                     onStop={() => stream.stop()}
+                    selectedModel={selectedModel}
                   />
                 </div>
               }
