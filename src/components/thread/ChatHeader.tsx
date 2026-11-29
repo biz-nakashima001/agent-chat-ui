@@ -1,14 +1,14 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Button } from "../ui/button";
-import { LangGraphLogoSVG } from "../icons/langgraph";
 import { GitHubSVG } from "../icons/github";
 import { TooltipIconButton } from "./tooltip-icon-button";
 import {
   PanelRightOpen,
   PanelRightClose,
   SquarePen,
+  Bot,
+  Cpu,
 } from "lucide-react";
 import {
   Tooltip,
@@ -73,90 +73,85 @@ function ConnectedHost({ apiUrl }: { apiUrl: string }) {
 }
 
 export function ChatHeader({
-  chatStarted,
   chatHistoryOpen,
   isLargeScreen,
   apiUrl,
   onToggleHistory,
   onNewChat,
 }: ChatHeaderProps) {
-
-  const historyButton = (
-    <Button
-      className="hover:bg-gray-100"
-      variant="ghost"
-      onClick={onToggleHistory}
-    >
-      {chatHistoryOpen ? (
-        <PanelRightOpen className="size-5" />
-      ) : (
-        <PanelRightClose className="size-5" />
-      )}
-    </Button>
-  );
-
-  if (!chatStarted) {
-    return (
-      <div className="absolute top-0 left-0 z-10 flex w-full items-center justify-between gap-3 p-2 pl-4">
-        <div>
-          {(!chatHistoryOpen || !isLargeScreen) &&
-            historyButton}
-        </div>
-
-        <div className="absolute top-2 right-4 flex items-center">
-          <OpenGitHubRepo />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="relative z-10 flex items-center justify-between gap-3 p-2">
-      <div className="relative flex items-center justify-start gap-2">
-        <div className="absolute left-0 z-10">
-          {(!chatHistoryOpen || !isLargeScreen) &&
-            historyButton}
+    <header className="relative z-10 flex flex-col border-b bg-white">
+
+      {/* メインヘッダー */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+
+        <div className="flex min-w-0 items-center gap-3">
+
+          {(!chatHistoryOpen || !isLargeScreen) && (
+            <Button
+              variant="ghost"
+              onClick={onToggleHistory}
+            >
+              {chatHistoryOpen ? (
+                <PanelRightOpen className="size-5" />
+              ) : (
+                <PanelRightClose className="size-5" />
+              )}
+            </Button>
+          )}
+
+          <div className="rounded-xl bg-blue-600 p-2 text-white">
+            <Bot className="size-6" />
+          </div>
+
+          <div className="flex flex-col">
+            <span className="text-lg font-bold tracking-tight">
+              My Agent Chat
+            </span>
+            <span className="text-xs text-gray-500">
+              Personal AI Agent
+            </span>
+          </div>
+
         </div>
 
-        <motion.button
-          className="flex cursor-pointer items-center gap-2"
-          onClick={onNewChat}
-          animate={{
-            marginLeft: !chatHistoryOpen ? 48 : 0,
-          }}
-          transition={{
-            type: "spring",
-            stiffness: 300,
-            damping: 30,
-          }}
-        >
-          <LangGraphLogoSVG width={32} height={32} />
+        <div className="flex items-center gap-3">
+          <OpenGitHubRepo />
 
-          <span className="text-xl font-bold tracking-tight text-blue-600">
-            My Agent Chat
+          <TooltipIconButton
+            size="lg"
+            variant="ghost"
+            tooltip="新規チャット"
+            onClick={onNewChat}
+          >
+            <SquarePen className="size-5" />
+          </TooltipIconButton>
+        </div>
+
+      </div>
+
+      {/* モデル情報バー */}
+      <div className="flex items-center justify-between gap-3 border-t bg-gray-50 px-4 py-2">
+
+        <div className="flex items-center gap-3">
+
+          <div className="flex items-center gap-2 rounded-lg border bg-white px-3 py-1.5">
+            <Cpu className="size-4 text-blue-600" />
+            <span className="text-sm font-medium">
+              Qwen3:8b
+            </span>
+          </div>
+
+          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+            Local LLM
           </span>
-        </motion.button>
+
+        </div>
 
         <ConnectedHost apiUrl={apiUrl} />
+
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="flex items-center">
-          <OpenGitHubRepo />
-        </div>
-
-        <TooltipIconButton
-          size="lg"
-          className="p-4"
-          tooltip="新規チャット"
-          variant="ghost"
-          onClick={onNewChat}
-        >
-          <SquarePen className="size-5" />
-        </TooltipIconButton>
-      </div>
-
-      <div className="from-background to-background/0 absolute inset-x-0 top-full h-5 bg-gradient-to-b" />
-    </div>
+    </header>
   );
 }

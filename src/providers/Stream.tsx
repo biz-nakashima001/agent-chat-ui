@@ -5,6 +5,7 @@ import React, {
   useState,
   useEffect,
   useMemo,
+  useRef,
 } from "react";
 import { useStream } from "@langchain/langgraph-sdk/react";
 import { type Message } from "@langchain/langgraph-sdk";
@@ -46,10 +47,6 @@ type StreamContextType = ReturnType<typeof useTypedStream> & {
   apiUrl: string;
 };
 const StreamContext = createContext<StreamContextType | undefined>(undefined);
-
-async function sleep(ms = 4000) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 async function checkGraphStatus(
   apiUrl: string,
@@ -108,11 +105,25 @@ const StreamSession = ({
     },
     onThreadId: (id) => {
       setThreadId(id);
-      // Refetch threads list when thread ID changes.
-      // Wait for some seconds before fetching so we're able to get the new thread that was created.
-      sleep().then(() => getThreads().then(setThreads).catch(console.error));
     },
   });
+
+  const previousIsLoading = useRef(false);
+  const isLoading = streamValue.isLoading;
+
+  useEffect(() => {
+    const wasLoading = previousIsLoading.current;
+
+    previousIsLoading.current = isLoading;
+
+    if (wasLoading && !isLoading) {
+      console.log("応答処理終了：チャット履歴を更新");
+
+      getThreads()
+        .then(setThreads)
+        .catch(console.error);
+    }
+  }, [isLoading, getThreads, setThreads]);
 
   useEffect(() => {
     checkGraphStatus(apiUrl, apiKey, authScheme).then((ok) => {

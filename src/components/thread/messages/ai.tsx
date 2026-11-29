@@ -15,6 +15,7 @@ import { ThreadView } from "../agent-inbox";
 import { useQueryState, parseAsBoolean } from "nuqs";
 import { GenericInterruptView } from "./generic-interrupt";
 import { useArtifact } from "../artifact";
+import { InferenceStats } from "../InferenceStats";
 
 function CustomComponent({
   message,
@@ -82,7 +83,7 @@ function Interrupt({
   const fallbackValue = Array.isArray(interrupt)
     ? (interrupt as Record<string, any>[])
     : (((interrupt as { value?: unknown } | undefined)?.value ??
-        interrupt) as Record<string, any>);
+      interrupt) as Record<string, any>);
 
   return (
     <>
@@ -91,8 +92,8 @@ function Interrupt({
           <ThreadView interrupt={interrupt} />
         )}
       {interrupt &&
-      !isAgentInboxInterruptSchema(interrupt) &&
-      (isLastMessage || hasNoAIOrToolMessages) ? (
+        !isAgentInboxInterruptSchema(interrupt) &&
+        (isLastMessage || hasNoAIOrToolMessages) ? (
         <GenericInterruptView interrupt={fallbackValue} />
       ) : null}
     </>
@@ -191,6 +192,15 @@ export function AssistantMessage({
               isLastMessage={isLastMessage}
               hasNoAIOrToolMessages={hasNoAIOrToolMessages}
             />
+
+            {/* 推論パフォーマンス情報 */}
+            {message?.type === "ai" &&
+              (!isLoading || !isLastMessage) && (
+                <InferenceStats
+                  metadata={message.response_metadata}
+                />
+              )}
+
             <div
               className={cn(
                 "mr-auto flex items-center gap-2 transition-opacity",
