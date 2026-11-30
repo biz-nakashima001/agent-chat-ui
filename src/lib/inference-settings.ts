@@ -1,3 +1,4 @@
+import { type OllamaModel, hasCapability } from "@/lib/ollama";
 
 export interface InferenceSettings {
   temperature: number;
@@ -17,10 +18,47 @@ export const DEFAULT_INFERENCE_SETTINGS: InferenceSettings = {
   system_prompt: "",
 };
 
+export const CONTEXT_LENGTH_OPTIONS = [
+  2048,
+  4096,
+  8192,
+  16384,
+  32768,
+  65536,
+  131072,
+  262144,
+];
+
+export function getContextLengthOptions(
+  modelInfo?: OllamaModel,
+): number[] {
+  const maxContextLength =
+    modelInfo?.details.context_length;
+
+  if (!maxContextLength || maxContextLength <= 0) {
+    return [];
+  }
+
+  return [
+    ...new Set([
+      ...CONTEXT_LENGTH_OPTIONS.filter(
+        (length) => length <= maxContextLength,
+      ),
+      maxContextLength,
+    ]),
+  ].sort((a, b) => a - b);
+}
+
 export function buildInferenceContext(
   model: string,
   settings: InferenceSettings,
+  modelInfo?: OllamaModel,
 ): Record<string, unknown> {
+
+  const supportsThinking =
+    modelInfo !== undefined &&
+    hasCapability(modelInfo, "thinking");
+
   return {
     model,
     temperature: settings.temperature,
@@ -29,9 +67,10 @@ export function buildInferenceContext(
       top_p: settings.top_p,
     }),
 
-    ...(settings.reasoning !== null && {
-      reasoning: settings.reasoning,
-    }),
+    ...(supportsThinking &&
+      settings.reasoning !== null && {
+        reasoning: settings.reasoning,
+      }),
 
     ...(settings.num_ctx !== null && {
       num_ctx: settings.num_ctx,

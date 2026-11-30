@@ -246,6 +246,7 @@ export function Thread() {
         context: buildInferenceContext(
           selectedModel,
           inferenceSettings,
+          currentModel,
         ),
 
         streamMode: ["values"],
@@ -284,6 +285,7 @@ export function Thread() {
       context: buildInferenceContext(
         selectedModel,
         inferenceSettings,
+        currentModel,
       ),
 
       checkpoint: parentCheckpoint,

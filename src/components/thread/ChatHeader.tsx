@@ -98,6 +98,9 @@ export function ChatHeader({
     onInferenceSettingsChange,
     ollamaModels,
 }: ChatHeaderProps) {
+    const currentModel = ollamaModels.models.find(
+        (model) => model.name === selectedModel,
+    );
     return (
         <header className="relative z-10 flex flex-col border-b bg-white">
 
@@ -170,6 +173,7 @@ export function ChatHeader({
                 <div className="flex shrink-0 items-center gap-2">
                     <InferenceSettingsPanel
                         model={selectedModel}
+                        modelInfo={currentModel}
                         settings={inferenceSettings}
                         onChange={onInferenceSettingsChange}
                         disabled={isLoading}
