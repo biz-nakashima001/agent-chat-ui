@@ -44,26 +44,67 @@ flowchart TD
 | パッケージ管理 | pnpm、pip |
 | バージョン管理 | Git、GitHub |
 
+## 関連リポジトリ
+
+本プロジェクトは、フロントエンドとバックエンドを
+独立したリポジトリで管理しています。
+
+| リポジトリ | 役割 | 使用技術 |
+|---|---|---|
+| [agent-chat-ui](https://github.com/biz-nakashima001/agent-chat-ui) | フロントエンド | Next.js / React / TypeScript |
+| [agent-chat-backend](https://github.com/biz-nakashima001/agent-chat-backend) | バックエンド | Python / LangGraph / Ollama |
+
 ## セットアップ
 
 ### 前提条件
 
 - Node.js、pnpm、Git
-- Pythonの実行環境
-- 起動済みのOllamaサーバーとチャット対応モデル
-- Ollamaに接続するLangGraphバックエンド（グラフID: `agent`）
+- Python 3.14
+- 起動済みのOllamaサーバー
+- Ollamaにインストール済みのチャット対応モデル
 
-現時点ではPythonバックエンドは別ディレクトリで管理しており、このリポジトリには含まれていません。そのため、フロントエンドだけでは本プロジェクトの全機能を再現できません。
+### 1. バックエンドの準備
 
-### 1. フロントエンドの取得
+```bash
+git clone https://github.com/biz-nakashima001/agent-chat-backend.git
+cd agent-chat-backend
+
+python3 -m venv .venv
+source .venv/bin/activate
+
+pip install -r requirements.txt
+
+cp .env.example .env
+```
+
+`.env` を編集し、Ollamaの接続先とデフォルトモデルを設定します。
+
+```dotenv
+OLLAMA_BASE_URL=http://localhost:11434
+DEFAULT_MODEL=qwen3:8b
+```
+
+バックエンドを起動します。
+
+```bash
+langgraph dev --port 2024
+```
+
+詳細は[バックエンドのREADME](https://github.com/biz-nakashima001/agent-chat-backend)を参照してください。
+
+### 2. フロントエンドの準備
+
+別のターミナルを開き、バックエンドと同じ親ディレクトリに
+フロントエンドを取得します。
 
 ```bash
 git clone https://github.com/biz-nakashima001/agent-chat-ui.git
 cd agent-chat-ui
+
 pnpm install --frozen-lockfile
 ```
 
-### 2. 環境変数の設定
+### 3. 環境変数の設定
 
 プロジェクト直下に `.env.local` を作成します。
 
@@ -74,22 +115,13 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 ```
 
 | 環境変数 | 説明 |
-| --- | --- |
+|---|---|
 | `NEXT_PUBLIC_API_URL` | LangGraph APIの接続先 |
 | `NEXT_PUBLIC_ASSISTANT_ID` | 使用するグラフID |
 | `OLLAMA_BASE_URL` | Next.jsサーバーから接続するOllamaのURL |
 
-Ollamaを別のマシンで稼働させる場合は、その接続先に変更してください。バックエンド側のOllama接続先も別途設定する必要があります。
-
-### 3. バックエンドの起動
-
-既存の開発用バックエンドを用意済みの場合は、別のターミナルで以下を実行します。
-
-```bash
-cd ~/projects/agent-chat-backend
-source .venv/bin/activate
-langgraph dev --port 2024
-```
+Ollamaを別のマシンで稼働させる場合は、
+フロントエンドとバックエンドの両方で接続先を変更してください。
 
 ### 4. フロントエンドの起動
 
@@ -97,7 +129,8 @@ langgraph dev --port 2024
 pnpm dev
 ```
 
-ターミナルに表示されたURL（通常は `http://localhost:3000`）をブラウザで開きます。ポート3000を使用中の場合は、表示された別のポートを使用してください。
+ターミナルに表示されたURL
+（通常は `http://localhost:3000`）をブラウザで開きます。
 
 ### 5. 型チェック・ビルド
 
@@ -141,7 +174,6 @@ pnpm build
 - 生成開始時のアニメーション改善
 - バックエンド側の推論パラメータ検証
 - 推論設定の永続化
-- Pythonバックエンドのリポジトリ管理と再現可能なセットアップ手順の整備
 
 モデルの最大コンテキスト長は理論上の上限であり、実際に利用可能な長さはGPUメモリなどの実行環境に依存します。また、モデルが対応する機能と本アプリで実装済みの機能は必ずしも一致しません。
 
