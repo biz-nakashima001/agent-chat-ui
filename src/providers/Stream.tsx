@@ -85,6 +85,7 @@ const StreamSession = ({
   const [threadId, setThreadId] = useQueryState("threadId");
   const { getThreads, setThreads } = useThreads();
   const streamValue = useTypedStream({
+    reconnectOnMount: true,
     apiUrl,
     apiKey: apiKey ?? undefined,
     assistantId,

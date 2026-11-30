@@ -31,6 +31,12 @@ import {
 } from "./artifact";
 import { ChatHeader } from "./ChatHeader";
 import { ChatInput } from "./ChatInput";
+import {
+  type InferenceSettings,
+  DEFAULT_INFERENCE_SETTINGS,
+  buildInferenceContext,
+} from "@/lib/inference-settings";
+import { useOllamaModels } from "@/hooks/useOllamaModels";
 
 
 function StickyToBottomContent(props: {
@@ -90,6 +96,15 @@ export function Thread() {
   const [input, setInput] = useState("");
   const [selectedModel, setSelectedModel] =
     useState("qwen3:8b");
+  const ollamaModels = useOllamaModels();
+
+  const currentModel = ollamaModels.models.find(
+    (model) => model.name === selectedModel,
+  );
+  const [inferenceSettings, setInferenceSettings] =
+    useState<InferenceSettings>({
+      ...DEFAULT_INFERENCE_SETTINGS,
+    });
   const {
     contentBlocks,
     setContentBlocks,
@@ -168,20 +183,44 @@ export function Thread() {
 
   // TODO: this should be part of the useStream hook
   const prevMessageLength = useRef(0);
+
   useEffect(() => {
-    if (
-      messages.length !== prevMessageLength.current &&
-      messages?.length &&
-      messages[messages.length - 1].type === "ai"
-    ) {
-      setFirstTokenReceived(true);
+    prevMessageLength.current = messages.length;
+
+    if (!isLoading || firstTokenReceived) {
+      return;
     }
 
-    prevMessageLength.current = messages.length;
-  }, [messages]);
+    const lastMessage = messages[messages.length - 1];
+
+    if (lastMessage?.type !== "ai") {
+      return;
+    }
+
+    const content = lastMessage.content;
+
+    const hasContent =
+      typeof content === "string"
+        ? content.trim().length > 0
+        : Array.isArray(content) &&
+        content.some(
+          (block) =>
+            block.type === "text" &&
+            typeof block.text === "string" &&
+            block.text.trim().length > 0,
+        );
+
+    if (hasContent) {
+      setFirstTokenReceived(true);
+    }
+  }, [messages, isLoading, firstTokenReceived]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+
+    console.count("[DEBUG] handleSubmit");
+    console.log("[DEBUG] isLoading:", isLoading);
+
     if ((input.trim().length === 0 && contentBlocks.length === 0) || isLoading)
       return;
     setFirstTokenReceived(false);
@@ -204,9 +243,10 @@ export function Thread() {
       { messages: [...toolMessages, newHumanMessage], context },
       {
         // 追加：LangGraph Runtime Context
-        context: {
-          model: selectedModel,
-        },
+        context: buildInferenceContext(
+          selectedModel,
+          inferenceSettings,
+        ),
 
         streamMode: ["values"],
         streamSubgraphs: true,
@@ -233,14 +273,18 @@ export function Thread() {
   const handleRegenerate = (
     parentCheckpoint: Checkpoint | null | undefined,
   ) => {
+    console.count("[DEBUG] handleRegenerate");
+    console.log("[DEBUG] isLoading:", isLoading);
+
     prevMessageLength.current = prevMessageLength.current - 1;
     setFirstTokenReceived(false);
 
     stream.submit(undefined, {
       // 追加：LangGraph Runtime Context
-      context: {
-        model: selectedModel,
-      },
+      context: buildInferenceContext(
+        selectedModel,
+        inferenceSettings,
+      ),
 
       checkpoint: parentCheckpoint,
       streamMode: ["values"],
@@ -316,6 +360,9 @@ export function Thread() {
             selectedModel={selectedModel}
             onModelChange={setSelectedModel}
             isLoading={isLoading}
+            inferenceSettings={inferenceSettings}
+            onInferenceSettingsChange={setInferenceSettings}
+            ollamaModels={ollamaModels}
           />
 
           <StickToBottom className="relative flex-1 overflow-hidden">
@@ -387,7 +434,10 @@ export function Thread() {
                     handlePaste={handlePaste}
                     handleFileUpload={handleFileUpload}
                     onSubmit={handleSubmit}
-                    onStop={() => stream.stop()}
+                    onStop={() => {
+                      console.count("[DEBUG] stop");
+                      stream.stop();
+                    }}
                     selectedModel={selectedModel}
                   />
                 </div>

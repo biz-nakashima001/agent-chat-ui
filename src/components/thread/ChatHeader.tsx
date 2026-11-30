@@ -17,6 +17,9 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "../ui/tooltip";
+import { InferenceSettingsPanel } from "./InferenceSettingsPanel";
+import type { InferenceSettings } from "@/lib/inference-settings";
+import type { useOllamaModels } from "@/hooks/useOllamaModels";
 
 interface ChatHeaderProps {
     chatStarted: boolean;
@@ -25,11 +28,15 @@ interface ChatHeaderProps {
     apiUrl: string;
     onToggleHistory: () => void;
     onNewChat: () => void;
-
     // 追加
     selectedModel: string;
     onModelChange: (model: string) => void;
     isLoading: boolean;
+    inferenceSettings: InferenceSettings;
+    onInferenceSettingsChange: (
+        settings: InferenceSettings,
+    ) => void;
+    ollamaModels: ReturnType<typeof useOllamaModels>;
 }
 
 function OpenGitHubRepo() {
@@ -87,6 +94,9 @@ export function ChatHeader({
     selectedModel,
     onModelChange,
     isLoading,
+    inferenceSettings,
+    onInferenceSettingsChange,
+    ollamaModels,
 }: ChatHeaderProps) {
     return (
         <header className="relative z-10 flex flex-col border-b bg-white">
@@ -148,15 +158,25 @@ export function ChatHeader({
                         selectedModel={selectedModel}
                         onModelChange={onModelChange}
                         disabled={isLoading}
+                        ollamaModels={ollamaModels}
                     />
 
-                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                    <span className="hidden rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 lg:inline">
                         Local LLM
                     </span>
 
                 </div>
 
-                <ConnectedHost apiUrl={apiUrl} />
+                <div className="flex shrink-0 items-center gap-2">
+                    <InferenceSettingsPanel
+                        model={selectedModel}
+                        settings={inferenceSettings}
+                        onChange={onInferenceSettingsChange}
+                        disabled={isLoading}
+                    />
+
+                    <ConnectedHost apiUrl={apiUrl} />
+                </div>
 
             </div>
 
