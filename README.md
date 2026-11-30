@@ -1,254 +1,162 @@
-# Agent Chat UI
+# My Agent Chat
 
-Agent Chat UI is a Next.js application which enables chatting with any LangGraph server with a `messages` key through a chat interface.
+ローカルLLMを活用した、個人向けAIエージェントの開発プロジェクトです。
 
-> [!NOTE]
-> 🎥 Watch the video setup guide [here](https://youtu.be/lInrwVnZ83o).
+[Agent Chat UI](https://github.com/langchain-ai/agent-chat-ui) をベースに、チャット機能からファイル操作、プログラム開発、タスクの自律実行へと段階的に拡張します。
 
-## Setup
+## 開発目的
 
-> [!TIP]
-> Don't want to run the app locally? Use the deployed site here: [agentchat.vercel.app](https://agentchat.vercel.app)!
+- Next.js・React・TypeScriptを用いたフロントエンド開発の習得
+- LangChain・LangGraph・Deep Agentsを用いたAIエージェント開発の習得
+- OllamaによるローカルLLMの活用
+- クラウドAIサービスへの依存を抑えた個人向けAIエージェント環境の構築
 
-First, clone the repository, or run the [`npx` command](https://www.npmjs.com/package/create-agent-chat-app):
+## 実装済み機能
 
-```bash
-npx create-agent-chat-app
+- AIチャット、チャット履歴、回答の再生成、生成停止
+- レスポンシブ対応のチャット画面とサイドバー
+- Ollamaのモデル一覧取得と動的なモデル切り替え
+- モデルの仕様・対応機能の表示
+- 推論速度（tokens/sec）、トークン数、処理時間の表示
+- Temperature、Top P、Thinking、Context Length、最大出力トークン数、システムプロンプトの設定
+- モデルの対応機能に応じた推論設定の制御
+
+## システム構成
+
+```mermaid
+flowchart TD
+    A[ブラウザ] --> B[Next.js / Agent Chat UI]
+    A --> C[Python / LangGraph API]
+    B -->|モデル一覧取得| D[Ollama]
+    C -->|推論リクエスト| D
+    D --> E[ローカルLLM]
 ```
 
-or
+開発環境ではブラウザからLangGraph APIへ直接接続し、モデル一覧はNext.jsのAPI経由で取得します。
+
+## 使用技術
+
+| 分類 | 技術 |
+| --- | --- |
+| フロントエンド | Next.js、React、TypeScript、Tailwind CSS、shadcn/ui |
+| バックエンド | Python、LangChain、LangGraph、langchain-ollama |
+| 推論基盤 | Ollama |
+| パッケージ管理 | pnpm、pip |
+| バージョン管理 | Git、GitHub |
+
+## セットアップ
+
+### 前提条件
+
+- Node.js、pnpm、Git
+- Pythonの実行環境
+- 起動済みのOllamaサーバーとチャット対応モデル
+- Ollamaに接続するLangGraphバックエンド（グラフID: `agent`）
+
+現時点ではPythonバックエンドは別ディレクトリで管理しており、このリポジトリには含まれていません。そのため、フロントエンドだけでは本プロジェクトの全機能を再現できません。
+
+### 1. フロントエンドの取得
 
 ```bash
-git clone https://github.com/langchain-ai/agent-chat-ui.git
-
+git clone https://github.com/biz-nakashima001/agent-chat-ui.git
 cd agent-chat-ui
+pnpm install --frozen-lockfile
 ```
 
-Install dependencies:
+### 2. 環境変数の設定
+
+プロジェクト直下に `.env.local` を作成します。
+
+```dotenv
+NEXT_PUBLIC_API_URL=http://127.0.0.1:2024
+NEXT_PUBLIC_ASSISTANT_ID=agent
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+```
+
+| 環境変数 | 説明 |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | LangGraph APIの接続先 |
+| `NEXT_PUBLIC_ASSISTANT_ID` | 使用するグラフID |
+| `OLLAMA_BASE_URL` | Next.jsサーバーから接続するOllamaのURL |
+
+Ollamaを別のマシンで稼働させる場合は、その接続先に変更してください。バックエンド側のOllama接続先も別途設定する必要があります。
+
+### 3. バックエンドの起動
+
+既存の開発用バックエンドを用意済みの場合は、別のターミナルで以下を実行します。
 
 ```bash
-pnpm install
+cd ~/projects/agent-chat-backend
+source .venv/bin/activate
+langgraph dev --port 2024
 ```
 
-Run the app:
+### 4. フロントエンドの起動
 
 ```bash
 pnpm dev
 ```
 
-The app will be available at `http://localhost:3000`.
+ターミナルに表示されたURL（通常は `http://localhost:3000`）をブラウザで開きます。ポート3000を使用中の場合は、表示された別のポートを使用してください。
 
-## Usage
-
-Once the app is running (or if using the deployed site), you'll be prompted to enter:
-
-- **Deployment URL**: The URL of the LangGraph server you want to chat with. This can be a production or development URL.
-- **Assistant/Graph ID**: The name of the graph, or ID of the assistant to use when fetching, and submitting runs via the chat interface.
-- **LangSmith API Key**: (only required for connecting to deployed LangGraph servers) Your LangSmith API key to use when authenticating requests sent to LangGraph servers.
-- **Built with Agent Builder**: Toggle this on for Agent Builder deployments. This automatically sets the auth scheme to `langsmith-api-key`.
-
-After entering these values, click `Continue`. You'll then be redirected to a chat interface where you can start chatting with your LangGraph server.
-
-## Environment Variables
-
-You can bypass the initial setup form by setting the following environment variables:
+### 5. 型チェック・ビルド
 
 ```bash
-NEXT_PUBLIC_API_URL=http://localhost:2024
-NEXT_PUBLIC_ASSISTANT_ID=agent
-NEXT_PUBLIC_AUTH_SCHEME=
+pnpm exec tsc --noEmit
+pnpm build
 ```
 
-> [!NOTE]
-> If you are connecting to a LangSmith Agent Builder deployment, set `NEXT_PUBLIC_AUTH_SCHEME=langsmith-api-key`.
+## 開発ロードマップ
 
-> [!TIP]
-> If you want to connect to a production LangGraph server, read the [Going to Production](#going-to-production) section.
+### Phase 1：AIチャット基盤（実装・回帰テスト完了）
 
-To use these variables:
+- [x] 開発環境の構築とローカルLLM連携
+- [x] 既存ソースコードの調査
+- [x] チャットUIの改良と推論性能の可視化
+- [x] モデル選択と推論設定の実装
 
-1. Copy the `.env.example` file to a new file named `.env`
-2. Fill in the values in the `.env` file
-3. Restart the application
+### Phase 2：AIエージェント構築（予定）
 
-When these environment variables are set, the application will use them instead of showing the setup form.
+- [ ] Deep AgentsとOllamaの連携
+- [ ] ファイルの読み込み・生成・編集
+- [ ] コマンド実行とサンドボックス・承認制御
+- [ ] 自律的なコーディング・テスト・修正
+- [ ] エージェントの実行状況とストリーミングの可視化
+- [ ] ファイルツリー・エディター・差分表示
+- [ ] Codex CLI・MCP・サブエージェント連携
 
-## Hiding Messages in the Chat
+### Phase 3：自律型・常駐型エージェント構築（予定）
 
-You can control the visibility of messages within the Agent Chat UI in two main ways:
+- [ ] エージェント管理
+- [ ] メモリ・RAG
+- [ ] スキル管理
+- [ ] スケジュール実行・バックグラウンド処理
+- [ ] 実行監視・障害復旧
+- [ ] デスクトップアプリ化の検討
 
-**1. Prevent Live Streaming:**
+## 既知の課題
 
-To stop messages from being displayed _as they stream_ from an LLM call, add the `langsmith:nostream` tag to the chat model's configuration. The UI normally uses `on_chat_model_stream` events to render streaming messages; this tag prevents those events from being emitted for the tagged model.
+- 画像・PDF添付のバックエンド対応
+- チャット履歴に一時的にUUIDが表示される問題
+- 生成開始時のアニメーション改善
+- バックエンド側の推論パラメータ検証
+- 推論設定の永続化
+- Pythonバックエンドのリポジトリ管理と再現可能なセットアップ手順の整備
 
-_Python Example:_
+モデルの最大コンテキスト長は理論上の上限であり、実際に利用可能な長さはGPUメモリなどの実行環境に依存します。また、モデルが対応する機能と本アプリで実装済みの機能は必ずしも一致しません。
 
-```python
-from langchain_anthropic import ChatAnthropic
+## セキュリティ上の注意
 
-# Add tags via the .with_config method
-model = ChatAnthropic().with_config(
-    config={"tags": ["langsmith:nostream"]}
-)
-```
+本プロジェクトは現時点では個人利用・ローカル開発を想定しています。認証やアクセス制御を整備せずにLangGraph API、Ollama、APIプロキシをインターネットへ公開しないでください。APIキーなどの秘密情報はGitに登録しないでください。
 
-_TypeScript Example:_
+## フォーク元・参考資料
 
-```typescript
-import { ChatAnthropic } from "@langchain/anthropic";
+- [Agent Chat UI（フォーク元）](https://github.com/langchain-ai/agent-chat-ui)
+- [フォーク元のオリジナルREADME](README.upstream.md)
+- [LangChain / LangGraph ドキュメント](https://docs.langchain.com/)
+- [Deep Agents](https://github.com/langchain-ai/deepagents)
+- [Ollama](https://ollama.com/)
 
-const model = new ChatAnthropic()
-  // Add tags via the .withConfig method
-  .withConfig({ tags: ["langsmith:nostream"] });
-```
+## ライセンス
 
-**Note:** Even if streaming is hidden this way, the message will still appear after the LLM call completes if it's saved to the graph's state without further modification.
-
-**2. Hide Messages Permanently:**
-
-To ensure a message is _never_ displayed in the chat UI (neither during streaming nor after being saved to state), prefix its `id` field with `do-not-render-` _before_ adding it to the graph's state, along with adding the `langsmith:do-not-render` tag to the chat model's configuration. The UI explicitly filters out any message whose `id` starts with this prefix.
-
-_Python Example:_
-
-```python
-result = model.invoke([messages])
-# Prefix the ID before saving to state
-result.id = f"do-not-render-{result.id}"
-return {"messages": [result]}
-```
-
-_TypeScript Example:_
-
-```typescript
-const result = await model.invoke([messages]);
-// Prefix the ID before saving to state
-result.id = `do-not-render-${result.id}`;
-return { messages: [result] };
-```
-
-This approach guarantees the message remains completely hidden from the user interface.
-
-## Rendering Artifacts
-
-The Agent Chat UI supports rendering artifacts in the chat. Artifacts are rendered in a side panel to the right of the chat. To render an artifact, you can obtain the artifact context from the `thread.meta.artifact` field. Here's a sample utility hook for obtaining the artifact context:
-
-```tsx
-export function useArtifact<TContext = Record<string, unknown>>() {
-  type Component = (props: {
-    children: React.ReactNode;
-    title?: React.ReactNode;
-  }) => React.ReactNode;
-
-  type Context = TContext | undefined;
-
-  type Bag = {
-    open: boolean;
-    setOpen: (value: boolean | ((prev: boolean) => boolean)) => void;
-
-    context: Context;
-    setContext: (value: Context | ((prev: Context) => Context)) => void;
-  };
-
-  const thread = useStreamContext<
-    { messages: Message[]; ui: UIMessage[] },
-    { MetaType: { artifact: [Component, Bag] } }
-  >();
-
-  return thread.meta?.artifact;
-}
-```
-
-After which you can render additional content using the `Artifact` component from the `useArtifact` hook:
-
-```tsx
-import { useArtifact } from "../utils/use-artifact";
-import { LoaderIcon } from "lucide-react";
-
-export function Writer(props: {
-  title?: string;
-  content?: string;
-  description?: string;
-}) {
-  const [Artifact, { open, setOpen }] = useArtifact();
-
-  return (
-    <>
-      <div
-        onClick={() => setOpen(!open)}
-        className="cursor-pointer rounded-lg border p-4"
-      >
-        <p className="font-medium">{props.title}</p>
-        <p className="text-sm text-gray-500">{props.description}</p>
-      </div>
-
-      <Artifact title={props.title}>
-        <p className="whitespace-pre-wrap p-4">{props.content}</p>
-      </Artifact>
-    </>
-  );
-}
-```
-
-## Going to Production
-
-Once you're ready to go to production, you'll need to update how you connect, and authenticate requests to your deployment. By default, the Agent Chat UI is setup for local development, and connects to your LangGraph server directly from the client. This is not possible if you want to go to production, because it requires every user to have their own LangSmith API key, and set the LangGraph configuration themselves.
-
-### Production Setup
-
-To productionize the Agent Chat UI, you'll need to pick one of two ways to authenticate requests to your LangGraph server. Below, I'll outline the two options:
-
-### Quickstart - API Passthrough
-
-The quickest way to productionize the Agent Chat UI is to use the [API Passthrough](https://github.com/bracesproul/langgraph-nextjs-api-passthrough) package ([NPM link here](https://www.npmjs.com/package/langgraph-nextjs-api-passthrough)). This package provides a simple way to proxy requests to your LangGraph server, attaching your LangSmith API key on the server so your users never need one. It does not authenticate the callers of that proxy for you — see [Authenticating the API Passthrough](#authenticating-the-api-passthrough) below, which you should set up before deploying.
-
-This repository already contains the proxy route itself. The only configuration you need to do is set the proper environment variables.
-
-```bash
-NEXT_PUBLIC_ASSISTANT_ID="agent"
-# This should be the deployment URL of your LangGraph server
-LANGGRAPH_API_URL="https://my-agent.default.us.langgraph.app"
-# This should be the URL of your website + "/api". This is how you connect to the API proxy
-NEXT_PUBLIC_API_URL="https://my-website.com/api"
-# Your LangSmith API key which is injected into requests inside the API proxy
-LANGSMITH_API_KEY="lsv2_..."
-```
-
-Let's cover what each of these environment variables does:
-
-- `NEXT_PUBLIC_ASSISTANT_ID`: The ID of the assistant you want to use when fetching, and submitting runs via the chat interface. This still needs the `NEXT_PUBLIC_` prefix, since it's not a secret, and we use it on the client when submitting requests.
-- `LANGGRAPH_API_URL`: The URL of your LangGraph server. This should be the production deployment URL.
-- `NEXT_PUBLIC_API_URL`: The URL of your website + `/api`. This is how you connect to the API proxy. For the [Agent Chat demo](https://agentchat.vercel.app), this would be set as `https://agentchat.vercel.app/api`. You should set this to whatever your production URL is.
-- `LANGSMITH_API_KEY`: Your LangSmith API key to use when authenticating requests sent to LangGraph servers. Once again, do _not_ prefix this with `NEXT_PUBLIC_` since it's a secret, and is only used on the server when the API proxy injects it into the request to your deployed LangGraph server.
-
-For in depth documentation, consult the [LangGraph Next.js API Passthrough](https://www.npmjs.com/package/langgraph-nextjs-api-passthrough) docs.
-
-### Authenticating the API Passthrough
-
-> [!WARNING]
-> The API passthrough does not authenticate your callers. If you deploy this repository with `LANGGRAPH_API_URL` and `LANGSMITH_API_KEY` set and no gate of your own, anyone who reaches your deployment URL can read, overwrite, and delete every thread and store item in your LangGraph deployment, and start runs billed to your LangSmith account.
-
-Before you deploy, set up [custom authentication](#advanced-setup---custom-authentication) on your LangGraph deployment and delete `src/app/api/[..._path]/route.ts`, so your LangSmith key never sits behind a public route.
-
-### Advanced Setup - Custom Authentication
-
-Custom authentication in your LangGraph deployment is an advanced, and more robust way of authenticating requests to your LangGraph server. Using custom authentication, you can allow requests to be made from the client, without the need for a LangSmith API key. Additionally, you can specify custom access controls on requests.
-
-To set this up in your LangGraph deployment, please read the LangGraph custom authentication docs for [Python](https://langchain-ai.github.io/langgraph/tutorials/auth/getting_started/), and [TypeScript here](https://langchain-ai.github.io/langgraphjs/how-tos/auth/custom_auth/).
-
-Once you've set it up on your deployment, you should make the following changes to the Agent Chat UI:
-
-1. Configure any additional API requests to fetch the authentication token from your LangGraph deployment which will be used to authenticate requests from the client.
-2. Set the `NEXT_PUBLIC_API_URL` environment variable to your production LangGraph deployment URL.
-3. Set the `NEXT_PUBLIC_ASSISTANT_ID` environment variable to the ID of the assistant you want to use when fetching, and submitting runs via the chat interface.
-4. Modify the [`useTypedStream`](src/providers/Stream.tsx) (extension of `useStream`) hook to pass your authentication token through headers to the LangGraph server:
-
-```tsx
-const streamValue = useTypedStream({
-  apiUrl: process.env.NEXT_PUBLIC_API_URL,
-  assistantId: process.env.NEXT_PUBLIC_ASSISTANT_ID,
-  // ... other fields
-  defaultHeaders: {
-    Authentication: `Bearer ${addYourTokenHere}`, // this is where you would pass your authentication token
-  },
-});
-```
+フォーク元のライセンスおよび著作権表示を維持します。詳細は [LICENSE](LICENSE) を参照してください。
